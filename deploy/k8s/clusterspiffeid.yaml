@@ -1,0 +1,14 @@
+# spire-controller-manager registers every pod in namespace "shop" and gives it
+# spiffe://zeromesh.local/ns/<namespace>/sa/<service-account> -- the same naming
+# scheme the local prototype and policies/rules.json use.
+apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterSPIFFEID
+metadata:
+  name: zeromesh-shop
+spec:
+  spiffeIDTemplate: "spiffe://zeromesh.local/ns/{{ .PodMeta.Namespace }}/sa/{{ .PodSpec.ServiceAccountName }}"
+  podSelector:
+    matchLabels: {}
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: shop

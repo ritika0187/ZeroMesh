@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZeroMesh — zero-trust control plane</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c2330; --line:#2a3342; --text:#e6edf3; --mute:#8b98a9;
+    --ok:#3fb950; --warn:#d29922; --bad:#f85149; --info:#58a6ff; --accent:#7c6cff;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font-size:18px;margin:0;letter-spacing:.2px}
+  header .sub{color:var(--mute);font-size:12.5px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:var(--panel2)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+  .chip.on .dot{background:var(--ok)} .chip.off .dot{background:var(--bad)} .chip.learn .dot{background:var(--warn)}
+  .spacer{flex:1}
+  main{display:grid;grid-template-columns:minmax(420px,640px) 1fr;gap:16px;padding:16px 22px;align-items:start}
+  @media(max-width:1100px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+  .card h2{font-size:12px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.9px;color:var(--mute);font-weight:600}
+  svg text{font-family:system-ui,sans-serif}
+  .node rect{fill:var(--panel2);stroke:var(--line);stroke-width:1.5}
+  .node.attacker rect{stroke:var(--bad);stroke-dasharray:4 3}
+  .node.quar rect{stroke:var(--bad);stroke-width:3;fill:#2a1517}
+  .node .t{fill:var(--text);font-size:13px;font-weight:600}
+  .node .s{fill:var(--mute);font-size:10px;font-family:var(--mono)}
+  .edge{stroke:#3a4558;stroke-width:1.6;fill:none;transition:stroke .25s,stroke-width .25s}
+  .edge.atk{stroke-dasharray:5 4}
+  .controls{display:grid;gap:12px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .row label{color:var(--mute);font-size:12.5px;min-width:96px}
+  button,select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 12px;font:inherit;cursor:pointer}
+  button:hover:not(:disabled){border-color:var(--info)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.danger{border-color:#5b2226;background:#2a1517} button.danger:hover:not(:disabled){border-color:var(--bad)}
+  button.primary{background:#2b2570;border-color:var(--accent)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;border-radius:0;background:transparent} .seg button.act{background:#2b2570}
+  .bar{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;flex:1;min-width:90px}
+  .bar>i{display:block;height:100%;background:var(--info);transition:width .4s}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 12px}
+  .tab{padding:8px 14px;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;font-weight:600;font-size:13px}
+  .tab.act{color:var(--text);border-color:var(--accent)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{color:var(--mute);text-align:left;font-weight:600;padding:5px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+  td{padding:4px 8px;border-bottom:1px solid #1f2733;vertical-align:top}
+  td:nth-child(2){white-space:nowrap}
+  .mono{font-family:var(--mono);font-size:12px}
+  .scroll{max-height:520px;overflow:auto}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;font-family:var(--mono)}
+  .s200{background:#12301b;color:var(--ok)} .s401{background:#33290c;color:var(--warn)} .s403{background:#3a1416;color:var(--bad)} .s404{background:#222a35;color:var(--mute)}
+  tr.sys td{background:#1b1730;color:#b9b0ff;font-style:italic}
+  tr.atk td:nth-child(2){color:var(--bad);font-weight:600}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .kpi{background:var(--panel2);border-radius:8px;padding:8px 10px}
+  .kpi b{display:block;font-size:20px} .kpi span{color:var(--mute);font-size:11.5px}
+  textarea{width:100%;min-height:300px;background:#0b0f14;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.5 var(--mono)}
+  pre{margin:0;background:#0b0f14;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.5 var(--mono);overflow:auto;max-height:340px;white-space:pre}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;margin:1px 3px 1px 0;font-size:11.5px}
+  .tag.new_endpoint{border-color:var(--warn);color:var(--warn)} .tag.denial{border-color:var(--bad);color:var(--bad)} .tag.volume_spike{border-color:var(--info);color:var(--info)}
+  .note{color:var(--mute);font-size:12px;margin-top:6px}
+  .md h2{font-size:15px;margin:18px 0 6px;color:var(--text);text-transform:none;letter-spacing:0}
+  .md h3{font-size:13.5px;margin:14px 0 2px;color:var(--text)} .md p{margin:4px 0;color:var(--mute)}
+  .md table{margin:6px 0 10px} .md td,.md th{padding:3px 8px}
+  .hidden{display:none}
+  .legend{display:flex;gap:12px;font-size:11.5px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:4px;border-radius:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ZeroMesh</h1>
+  <span class="sub">Dynamic zero-trust policy enforcement &amp; cryptographic identity federation — local prototype</span>
+  <span class="spacer"></span>
+  <span id="chipMode" class="chip"><span class="dot"></span><span>…</span></span>
+  <span id="chipLearn" class="chip learn"><span class="dot"></span><span>baseline</span></span>
+</header>
+
+<main>
+<section>
+  <div class="card">
+    <h2>Service mesh · namespace <span class="mono">shop</span></h2>
+    <svg id="topo" viewBox="0 0 620 330" width="100%">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5a6a80"/></marker></defs>
+      <g id="edges"></g><g id="nodes"></g>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--ok)"></i>allowed</span><span><i style="background:var(--warn)"></i>mTLS rejected (401)</span>
+      <span><i style="background:var(--bad)"></i>policy / revocation deny (403)</span><span><i style="background:#566"></i>not found</span>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <h2>Controls</h2>
+    <div class="row"><label>Enforcement</label>
+      <div class="seg"><button id="bBase">Perimeter only</button><button id="bZero">ZeroMesh</button></div>
+    </div>
+    <div class="row"><label>Revocation</label>
+      <div class="seg"><button id="bDetOff">Detector off</button><button id="bDetOn">Detector on</button></div>
+      <select id="scope" title="What the controller revokes"><option value="identity">scope: whole identity (proposal)</option><option value="serial">scope: single certificate + rotate</option></select>
+    </div>
+    <div class="row"><label>Normal traffic</label><button id="bTraffic">Pause</button>
+      <div class="bar" title="baseline learning"><i id="learnBar" style="width:0"></i></div><span id="learnTxt" class="note" style="margin:0"></span></div>
+    <div class="row"><label>Compromised pod</label>
+      <button class="danger atk" data-k="replay_scan">Stolen SVID replay + scan</button>
+      <button class="danger atk" data-k="slow_scan">Slow scan</button>
+      <button class="danger atk" data-k="unauth_scan">No-credential scan</button>
+      <button class="danger atk" data-k="mimic">Mimic victim</button>
+    </div>
+    <div class="row"><label></label><span id="atkNote" class="note"></span></div>
+    <div class="row"><label>Session</label><button id="bReset">Reset cluster</button></div>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <div class="tabs">
+      <div class="tab act" data-t="live">Live traffic</div>
+      <div class="tab" data-t="ident">Identities &amp; detector</div>
+      <div class="tab" data-t="policy">Policy</div>
+      <div class="tab" data-t="eval">Evaluation</div>
+    </div>
+
+    <div id="t-live">
+      <div class="kpis">
+        <div class="kpi"><b id="kCalls">0</b><span>calls</span></div>
+        <div class="kpi"><b id="kOk" style="color:var(--ok)">0</b><span>allowed</span></div>
+        <div class="kpi"><b id="kMtls" style="color:var(--warn)">0</b><span>mTLS rejected</span></div>
+        <div class="kpi"><b id="kPol" style="color:var(--bad)">0</b><span>policy denied</span></div>
+      </div>
+      <div class="scroll"><table><thead><tr><th>time</th><th>source pod</th><th>caller identity</th><th>request</th><th>result</th><th>reason</th><th>µs</th></tr></thead><tbody id="evBody"></tbody></table></div>
+    </div>
+
+    <div id="t-ident" class="hidden">
+      <h2>Workload identities (X.509-SVIDs, ECDSA P-256)</h2>
+      <table><thead><tr><th>pod</th><th>SPIFFE ID</th><th>serial</th><th>expires in</th><th>state</th></tr></thead><tbody id="podBody"></tbody></table>
+      <p class="note">SVIDs live 30 s and are renewed at 50 % of lifetime. A quarantined identity is refused renewal, so its certificates simply run out.</p>
+      <h2 style="margin-top:18px">Behavioural detector (score ≥ 5 within 10 s triggers revocation)</h2>
+      <table><thead><tr><th>identity</th><th>score</th><th>baseline</th><th>live signals</th></tr></thead><tbody id="detBody"></tbody></table>
+      <h2 style="margin-top:18px">Quarantine &amp; controller actions</h2>
+      <div id="quarBox" class="note">nothing quarantined</div>
+      <div id="actBox" class="mono note"></div>
+    </div>
+
+    <div id="t-policy" class="hidden">
+      <div class="grid2">
+        <div><h2>rules.json (live policy data — edit &amp; apply)</h2><textarea id="polText" spellcheck="false"></textarea>
+          <div class="row" style="margin-top:8px"><button class="primary" id="bPolApply">Apply to all sidecars</button><span id="polMsg" class="note"></span></div></div>
+        <div><h2>zeromesh.rego (what OPA runs on a real cluster)</h2><pre id="regoText"></pre>
+          <p class="note">Both the Python engine in this demo and OPA evaluate the same <span class="mono">rules.json</span> with the same semantics.</p></div>
+      </div>
+    </div>
+
+    <div id="t-eval" class="hidden">
+      <div class="row"><button class="primary" id="bBench">Run benchmark (≈ 15 s)</button><span id="benchMsg" class="note"></span></div>
+      <p class="note">Measures added latency, attack-to-revocation delay and false-positive rate on a virtual clock. The full run is <span class="mono">python -m zeromesh.bench</span>.</p>
+      <div id="benchOut" class="md"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const post = (u, b) => fetch(u, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b||{})}).then(r => r.json().catch(()=>({})));
+const shortId = id => id ? id.replace(/^spiffe:\/\/[^/]+\/ns\//,'') : '—';
+
+// ---- topology -------------------------------------------------------------
+const NODES = {
+  'frontend-0':  {x:20,  y:125, w:140, label:'frontend'},
+  'orders-0':    {x:240, y:125, w:140, label:'orders'},
+  'inventory-0': {x:460, y:30,  w:140, label:'inventory'},
+  'payments-0':  {x:460, y:220, w:140, label:'payments'},
+  'evil-0':      {x:130, y:250, w:150, label:'evil-0 (attacker)', attacker:true},
+};
+const H = 62;
+const EDGES = [['frontend-0','orders-0'],['orders-0','inventory-0'],['orders-0','payments-0'],
+               ['evil-0','orders-0',1],['evil-0','inventory-0',1],['evil-0','payments-0',1],['evil-0','frontend-0',1]];
+function anchor(a,b){ // point on rect a's border toward b's center
+  const ax=a.x+a.w/2, ay=a.y+H/2, bx=b.x+b.w/2, by=b.y+H/2, dx=bx-ax, dy=by-ay;
+  const sx=(a.w/2)/Math.abs(dx||1e-9), sy=(H/2)/Math.abs(dy||1e-9), s=Math.min(sx,sy);
+  return [ax+dx*s, ay+dy*s];
+}
+function buildTopo(){
+  let e='', n='';
+  for(const [a,b,atk] of EDGES){
+    const A=NODES[a],B=NODES[b], [x1,y1]=anchor(A,B), [x2,y2]=anchor(B,A);
+    e+=`<path id="e-${a}>${b}" class="edge ${atk?'atk':''}" d="M${x1},${y1} L${x2},${y2}" marker-end="url(#arr)"/>`;
+  }
+  for(const [k,v] of Object.entries(NODES)){
+    n+=`<g class="node ${v.attacker?'attacker':''}" id="n-${k}"><rect x="${v.x}" y="${v.y}" width="${v.w}" height="${H}" rx="9"/>
+        <text class="t" x="${v.x+10}" y="${v.y+22}">${v.label}</text>
+        <text class="s" id="n1-${k}" x="${v.x+10}" y="${v.y+38}"></text>
+        <text class="s" id="n2-${k}" x="${v.x+10}" y="${v.y+52}"></text></g>`;
+  }
+  $('#edges').innerHTML=e; $('#nodes').innerHTML=n;
+}
+buildTopo();
+
+// ---- tabs / controls ------------------------------------------------------
+$$('.tab').forEach(t => t.onclick = () => {
+  $$('.tab').forEach(x => x.classList.toggle('act', x===t));
+  ['live','ident','policy','eval'].forEach(k => $('#t-'+k).classList.toggle('hidden', k!==t.dataset.t));
+  if(t.dataset.t==='policy') loadPolicy();
+  if(t.dataset.t==='eval') pollBench();
+});
+let S = null;
+$('#bBase').onclick = () => post('/api/config',{zeromesh:false});
+$('#bZero').onclick = () => post('/api/config',{zeromesh:true});
+$('#bDetOff').onclick = () => post('/api/config',{detection:false});
+$('#bDetOn').onclick = () => post('/api/config',{detection:true});
+$('#scope').onchange = e => post('/api/config',{scope:e.target.value});
+$('#bTraffic').onclick = () => post('/api/config',{traffic: !(S && S.traffic_on)});
+$('#bReset').onclick = () => post('/api/reset');
+$$('.atk').forEach(b => b.onclick = () => post('/api/attack',{kind:b.dataset.k}));
+
+// ---- render ---------------------------------------------------------------
+const fmtT = ts => { const d=new Date(ts*1000); return d.toTimeString().slice(0,8)+'.'+String(d.getMilliseconds()).padStart(3,'0'); };
+function render(s){
+  S = s; const c = s.config;
+  const cm=$('#chipMode'); cm.className='chip '+(c.zeromesh?'on':'off');
+  cm.lastChild.textContent = c.zeromesh ? 'ZeroMesh enforcing (mTLS + policy'+(c.detection?' + revocation)':')') : 'Perimeter only — everything inside is trusted';
+  $('#bBase').classList.toggle('act',!c.zeromesh); $('#bZero').classList.toggle('act',c.zeromesh);
+  $('#bDetOff').classList.toggle('act',!c.detection); $('#bDetOn').classList.toggle('act',c.detection);
+  $('#scope').value=c.scope; $('#bTraffic').textContent = s.traffic_on ? 'Pause' : 'Resume';
+  const L=s.learning, learning=!L.frozen;
+  $('#chipLearn').lastChild.textContent = learning ? `learning baseline ${Math.round(L.progress*100)}%` : 'baseline frozen';
+  $('#learnBar').style.width = Math.round(L.progress*100)+'%'; $('#learnTxt').textContent = learning?'learning':'frozen';
+  const running = s.attack && s.attack.running;
+  $$('.atk').forEach(b => b.disabled = running || (learning && c.zeromesh && c.detection));
+  $('#atkNote').textContent = running ? `attack running (${s.attack.sent}/${s.attack.total} requests)…`
+    : (learning && c.zeromesh && c.detection ? 'wait for the baseline to freeze before attacking' : '');
+
+  // counters
+  const k=s.counters; $('#kCalls').textContent=k.calls; $('#kOk').textContent=k.allowed; $('#kMtls').textContent=k.mtls_denied; $('#kPol').textContent=k.policy_denied;
+
+  // topology
+  const now = s.now, recent = {};
+  for(const e of s.events){ if(e.kind!=='call') continue; if(now-e.ts>1.8) break;
+    const key = `${e.src_pod}>${e.target}-0`; if(!recent[key]) recent[key]=e; }
+  const col = {200:'#3fb950',401:'#d29922',403:'#f85149',404:'#6b7787'};
+  for(const [a,b] of EDGES){ const el=$(`[id="e-${a}>${b}"]`), ev=recent[`${a}>${b}`];
+    el.style.stroke = ev ? col[ev.status] : ''; el.style.strokeWidth = ev ? 3.2 : ''; }
+  for(const p of s.pods){
+    const g=$(`#n-${p.pod}`); g.classList.toggle('quar', p.quarantined);
+    $(`#n1-${p.pod}`).textContent = p.spiffe_id ? 'sa/'+p.sa+'  #'+p.serial : (p.pod==='evil-0' ? 'no SVID (attestation fails)' : 'no valid SVID');
+    $(`#n2-${p.pod}`).textContent = p.quarantined ? 'QUARANTINED' : (p.expires_in!=null ? 'cert expires in '+Math.max(0,p.expires_in).toFixed(0)+'s' : '');
+  }
+
+  // events
+  $('#evBody').innerHTML = s.events.slice(0,70).map(e => {
+    if(e.kind==='system') return `<tr class="sys"><td class="mono">${fmtT(e.ts)}</td><td colspan="6">${esc(e.reason)}</td></tr>`;
+    return `<tr class="${e.tag==='attack'?'atk':''}"><td class="mono">${fmtT(e.ts)}</td><td>${esc(e.src_pod)}</td><td class="mono">${esc(shortId(e.caller_id))}</td>
+      <td class="mono">${esc(e.method)} ${esc(e.target)}${esc(e.path)}</td><td><span class="pill s${e.status}">${e.status}</span></td>
+      <td>${esc(e.reason)}${e.resumed?' <span class="note">(session)</span>':''}</td><td class="mono">${e.total_us.toFixed(0)}</td></tr>`;}).join('');
+
+  // identities
+  $('#podBody').innerHTML = s.pods.map(p => `<tr><td>${esc(p.pod)}</td><td class="mono">${esc(shortId(p.spiffe_id))}</td><td class="mono">${p.serial??'—'}</td>
+     <td>${p.expires_in!=null?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p.expires_in/s.config.svid_ttl*100))}%"></i></div> <span class="note">${Math.max(0,p.expires_in).toFixed(0)}s</span>`:'—'}</td>
+     <td>${p.quarantined?'<span class="pill s403">quarantined</span>':(p.spiffe_id?'<span class="pill s200">valid</span>':'<span class="pill s404">none</span>')}</td></tr>`).join('');
+  const dets = Object.entries(s.detector);
+  $('#detBody').innerHTML = dets.length ? dets.map(([id,d]) => `<tr><td class="mono">${esc(shortId(id))}</td>
+     <td><div class="bar" style="min-width:70px"><i style="width:${Math.min(100,d.score/5*100)}%;background:${d.score>=5?'var(--bad)':d.score>=3?'var(--warn)':'var(--info)'}"></i></div> ${d.score}</td>
+     <td class="note">${d.baseline_endpoints} endpoints · ${d.baseline_rate}/s</td>
+     <td>${d.signals.map(x=>`<span class="tag ${x.kind}" title="${esc(x.detail)}">${x.kind.replace('_',' ')}: ${esc(x.detail.slice(0,34))}</span>`).join('')}</td></tr>`).join('')
+     : '<tr><td colspan="4" class="note">no data yet</td></tr>';
+  const q = Object.entries(s.quarantined), rs = Object.entries(s.revoked_serials);
+  $('#quarBox').innerHTML = (q.length||rs.length) ? q.map(([id,v]) => `<div><span class="pill s403">quarantined</span> <span class="mono">${esc(shortId(id))}</span> · score ${v.score??'manual'}
+      <button data-id="${esc(id)}" class="reinst">Reinstate</button></div>`).join('') +
+      rs.map(([sr,v]) => `<div><span class="pill s403">serial revoked</span> <span class="mono">#${sr}</span> (${esc(shortId(v.identity))}) — legitimate pods rotated to a fresh SVID</div>`).join('')
+      : 'nothing quarantined';
+  $$('.reinst').forEach(b => b.onclick = () => post('/api/reinstate',{identity:b.dataset.id}));
+  $('#actBox').innerHTML = s.actions.slice().reverse().map(a => `${fmtT(a.ts)}  ${esc(a.kind)} ${esc(shortId(a.identity||''))}`).join('<br>');
+}
+async function tick(){ try{ render(await (await fetch('/api/state')).json()); }catch(e){} setTimeout(tick, 500); }
+tick();
+
+// ---- policy ----------------------------------------------------------------
+async function loadPolicy(){
+  if(document.activeElement !== $('#polText')) $('#polText').value = JSON.stringify(await (await fetch('/api/policy')).json(), null, 2);
+  $('#regoText').textContent = await (await fetch('/api/rego')).text();
+}
+$('#bPolApply').onclick = async () => {
+  let doc; try{ doc = JSON.parse($('#polText').value); }catch(e){ $('#polMsg').textContent='invalid JSON: '+e.message; return; }
+  const r = await fetch('/api/policy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc)});
+  const j = await r.json(); $('#polMsg').textContent = j.ok ? 'applied — sidecars now enforce the new rules' : 'rejected: '+j.error;
+};
+
+// ---- evaluation ---------------------------------------------------------------
+function mdToHtml(md){
+  const out=[]; let tbl=[];
+  const flush=()=>{ if(!tbl.length) return; const rows=tbl.filter(r=>!/^\|[-| ]+\|$/.test(r)).map(r=>r.slice(1,-1).split('|').map(c=>c.trim()));
+    out.push('<table><thead><tr>'+rows[0].map(c=>`<th>${esc(c)}</th>`).join('')+'</tr></thead><tbody>'+rows.slice(1).map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join('')+'</tbody></table>'); tbl=[]; };
+  for(const line of md.split('\n')){
+    if(line.startsWith('|')){ tbl.push(line); continue; } flush();
+    if(line.startsWith('# ')) continue;
+    if(line.startsWith('### ')) out.push(`<h3>${esc(line.slice(4))}</h3>`);
+    else if(line.startsWith('## ')) out.push(`<h2>${esc(line.slice(3))}</h2>`);
+    else if(line.trim()) out.push(`<p>${esc(line.replace(/[_`]/g,''))}</p>`);
+  } flush(); return out.join('');
+}
+let benchTimer=null;
+async function pollBench(){
+  const b = await (await fetch('/api/bench')).json();
+  $('#benchMsg').textContent = b.status==='running' ? 'running…' : b.status==='error' ? 'error: '+b.error : '';
+  $('#bBench').disabled = b.status==='running';
+  if(b.markdown) $('#benchOut').innerHTML = mdToHtml(b.markdown);
+  clearTimeout(benchTimer); if(b.status==='running') benchTimer=setTimeout(pollBench,1200);
+}
+$('#bBench').onclick = async () => { await post('/api/bench'); pollBench(); };
+</script>
+</body>
+</html>

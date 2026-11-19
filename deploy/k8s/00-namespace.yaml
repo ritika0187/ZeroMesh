@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+---
+# one ServiceAccount per service -> one SPIFFE ID per service account
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: frontend, namespace: shop}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: orders, namespace: shop}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: inventory, namespace: shop}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: payments, namespace: shop}

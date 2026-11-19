@@ -1,0 +1,12 @@
+{
+  "max_svid_age_s": 3600,
+  "denied_ids": [],
+  "denied_serials": [],
+  "rules": [
+    {"id": "frontend-reads-orders", "caller": "spiffe://zeromesh.local/ns/shop/sa/frontend", "target": "orders", "methods": ["GET"], "paths": ["/orders", "/orders/*", "/orders/*/status"], "when": {"caller_ns": "shop"}},
+    {"id": "frontend-creates-orders", "caller": "spiffe://zeromesh.local/ns/shop/sa/frontend", "target": "orders", "methods": ["POST"], "paths": ["/orders"], "when": {"caller_ns": "shop"}},
+    {"id": "orders-reads-stock", "caller": "spiffe://zeromesh.local/ns/shop/sa/orders", "target": "inventory", "methods": ["GET"], "paths": ["/stock/*"], "when": {"caller_ns": "shop"}},
+    {"id": "orders-reserves-stock", "caller": "spiffe://zeromesh.local/ns/shop/sa/orders", "target": "inventory", "methods": ["POST"], "paths": ["/stock/*/reserve"], "when": {"caller_ns": "shop"}},
+    {"id": "orders-charges-payments", "caller": "spiffe://zeromesh.local/ns/shop/sa/orders", "target": "payments", "methods": ["POST"], "paths": ["/charge"], "when": {"caller_ns": "shop"}}
+  ]
+}

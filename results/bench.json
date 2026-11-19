@@ -1,0 +1,301 @@
+{
+  "latency": {
+    "baseline (no ZeroMesh)": {
+      "total_us": {
+        "mean": 2.39281512767775,
+        "p50": 2.291999408043921,
+        "p95": 2.6659981813281775,
+        "p99": 3.6249984987080097
+      },
+      "handshake_us_mean": 0.0,
+      "policy_us_mean": 0.0,
+      "added_mean_us": 0.0
+    },
+    "ZeroMesh, handshake on every call": {
+      "total_us": {
+        "mean": 200.75369876576588,
+        "p50": 200.00000949949026,
+        "p95": 203.99999630171806,
+        "p99": 212.58299238979816
+      },
+      "handshake_us_mean": 194.27705420457642,
+      "policy_us_mean": 3.6570370830304455,
+      "added_mean_us": 198.36088363808813
+    },
+    "ZeroMesh, mTLS session reuse": {
+      "total_us": {
+        "mean": 6.695459538605064,
+        "p50": 6.041998858563602,
+        "p95": 6.832997314631939,
+        "p99": 7.833994459360838
+      },
+      "handshake_us_mean": 0.87577450540266,
+      "policy_us_mean": 3.374817988515133,
+      "added_mean_us": 4.302644410927314
+    },
+    "svid_issue_ms": 0.0699829199584201,
+    "n_calls": 4000
+  },
+  "attacks": {
+    "replay_scan": {
+      "title": "Stolen SVID replay + lateral scan",
+      "description": "Credentials stolen from frontend-0 are replayed from evil-0, which then scans every service for admin and debug endpoints (~15 req/s).",
+      "modes": {
+        "baseline (perimeter only)": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 42.0,
+          "attack_succeeded": 6.0,
+          "attack_blocked_pct": 0.0,
+          "legit_blocked_pct_after_attack": 0.0
+        },
+        "mTLS + policy, no revocation": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 42.0,
+          "attack_succeeded": 2.0,
+          "attack_blocked_pct": 95.23809523809523,
+          "legit_blocked_pct_after_attack": 0.0
+        },
+        "ZeroMesh (identity revocation)": {
+          "detected_pct": 100.0,
+          "time_to_detect_s": 0.6666667461395264,
+          "time_to_block_s": 0.7333333492279053,
+          "attack_calls": 42.0,
+          "attack_succeeded": 2.0,
+          "attack_blocked_pct": 95.23809523809523,
+          "legit_blocked_pct_after_attack": 53.128569109444676
+        },
+        "ZeroMesh (serial revocation)": {
+          "detected_pct": 100.0,
+          "time_to_detect_s": 0.6666667461395264,
+          "time_to_block_s": 0.7333333492279053,
+          "attack_calls": 42.0,
+          "attack_succeeded": 2.0,
+          "attack_blocked_pct": 95.23809523809523,
+          "legit_blocked_pct_after_attack": 0.0
+        }
+      }
+    },
+    "slow_scan": {
+      "title": "Stealthy slow scan",
+      "description": "Same theft, but one probe every 4 s to stay under rate-based detection.",
+      "modes": {
+        "baseline (perimeter only)": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 25.0,
+          "attack_succeeded": 3.0,
+          "attack_blocked_pct": 0.0,
+          "legit_blocked_pct_after_attack": 0.0
+        },
+        "mTLS + policy, no revocation": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 25.0,
+          "attack_succeeded": 1.0,
+          "attack_blocked_pct": 96.0,
+          "legit_blocked_pct_after_attack": 0.0
+        },
+        "ZeroMesh (identity revocation)": {
+          "detected_pct": 100.0,
+          "time_to_detect_s": 6.0,
+          "time_to_block_s": 10.0,
+          "attack_calls": 25.0,
+          "attack_succeeded": 1.0,
+          "attack_blocked_pct": 96.0,
+          "legit_blocked_pct_after_attack": 52.490187668889554
+        },
+        "ZeroMesh (serial revocation)": {
+          "detected_pct": 100.0,
+          "time_to_detect_s": 6.0,
+          "time_to_block_s": 10.0,
+          "attack_calls": 25.0,
+          "attack_succeeded": 1.0,
+          "attack_blocked_pct": 96.0,
+          "legit_blocked_pct_after_attack": 0.0
+        }
+      }
+    },
+    "unauth_scan": {
+      "title": "Unauthenticated lateral scan",
+      "description": "evil-0 has no identity and scans the cluster network directly.",
+      "modes": {
+        "baseline (perimeter only)": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 40.0,
+          "attack_succeeded": 4.0,
+          "attack_blocked_pct": 0.0,
+          "legit_blocked_pct_after_attack": 0.0
+        },
+        "mTLS + policy, no revocation": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 40.0,
+          "attack_succeeded": 0.0,
+          "attack_blocked_pct": 100.0,
+          "legit_blocked_pct_after_attack": 0.0
+        },
+        "ZeroMesh (identity revocation)": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 40.0,
+          "attack_succeeded": 0.0,
+          "attack_blocked_pct": 100.0,
+          "legit_blocked_pct_after_attack": 0.0
+        },
+        "ZeroMesh (serial revocation)": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 40.0,
+          "attack_succeeded": 0.0,
+          "attack_blocked_pct": 100.0,
+          "legit_blocked_pct_after_attack": 0.0
+        }
+      }
+    },
+    "mimic": {
+      "title": "Low-and-mimic replay (known limitation)",
+      "description": "Stolen SVID used only on endpoints the victim already uses, at the victim's rate.",
+      "modes": {
+        "baseline (perimeter only)": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 296.8,
+          "attack_succeeded": 296.8,
+          "attack_blocked_pct": 0.0,
+          "legit_blocked_pct_after_attack": 0.0
+        },
+        "mTLS + policy, no revocation": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 296.8,
+          "attack_succeeded": 296.8,
+          "attack_blocked_pct": 0.0,
+          "legit_blocked_pct_after_attack": 0.0
+        },
+        "ZeroMesh (identity revocation)": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 296.8,
+          "attack_succeeded": 296.8,
+          "attack_blocked_pct": 0.0,
+          "legit_blocked_pct_after_attack": 0.0
+        },
+        "ZeroMesh (serial revocation)": {
+          "detected_pct": 0.0,
+          "time_to_detect_s": null,
+          "time_to_block_s": null,
+          "attack_calls": 296.8,
+          "attack_succeeded": 296.8,
+          "attack_blocked_pct": 0.0,
+          "legit_blocked_pct_after_attack": 0.0
+        }
+      }
+    }
+  },
+  "false_positives": {
+    "steady": {
+      "simulated_hours": 6.0,
+      "legit_calls": 202801,
+      "false_alerts": 0,
+      "false_alerts_per_hour": 0.0,
+      "false_alert_rate_per_100k_calls": 0.0,
+      "signals_in_alerts": {
+        "new_endpoint": 0,
+        "denial": 0,
+        "volume_spike": 0
+      },
+      "wall_s": 2.0
+    },
+    "noisy": {
+      "simulated_hours": 6.0,
+      "legit_calls": 208696,
+      "false_alerts": 2,
+      "false_alerts_per_hour": 0.3333333333333333,
+      "false_alert_rate_per_100k_calls": 0.9583317361137731,
+      "signals_in_alerts": {
+        "new_endpoint": 2,
+        "denial": 1,
+        "volume_spike": 2
+      },
+      "wall_s": 2.0
+    }
+  },
+  "tradeoff": [
+    {
+      "threshold": 3,
+      "false_alerts_per_hour": 36.0,
+      "replay_scan": {
+        "detected_pct": 100.0,
+        "time_to_detect_s": 0.5999999046325684
+      },
+      "slow_scan": {
+        "detected_pct": 100.0,
+        "time_to_detect_s": 2.0
+      }
+    },
+    {
+      "threshold": 5,
+      "false_alerts_per_hour": 1.3333333333333333,
+      "replay_scan": {
+        "detected_pct": 100.0,
+        "time_to_detect_s": 0.6666667461395264
+      },
+      "slow_scan": {
+        "detected_pct": 100.0,
+        "time_to_detect_s": 6.0
+      }
+    },
+    {
+      "threshold": 7,
+      "false_alerts_per_hour": 0.6666666666666666,
+      "replay_scan": {
+        "detected_pct": 100.0,
+        "time_to_detect_s": 0.7333333492279053
+      },
+      "slow_scan": {
+        "detected_pct": 100.0,
+        "time_to_detect_s": 10.0
+      }
+    },
+    {
+      "threshold": 9,
+      "false_alerts_per_hour": 0.0,
+      "replay_scan": {
+        "detected_pct": 100.0,
+        "time_to_detect_s": 0.7333333492279053
+      },
+      "slow_scan": {
+        "detected_pct": 100.0,
+        "time_to_detect_s": 10.0
+      }
+    },
+    {
+      "threshold": 12,
+      "false_alerts_per_hour": 0.0,
+      "replay_scan": {
+        "detected_pct": 100.0,
+        "time_to_detect_s": 0.7999999523162842
+      },
+      "slow_scan": {
+        "detected_pct": 0.0,
+        "time_to_detect_s": null
+      }
+    }
+  ],
+  "wall_s": 14.7,
+  "quick": false
+}
